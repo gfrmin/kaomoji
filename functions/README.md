@@ -1,4 +1,10 @@
-# Cloudflare Pages Functions
+# Server functions
+
+These run on Cloudflare Workers. They are written in the Pages Functions layout (one file
+per route, `_middleware.js`), and `npm run build` compiles them into the one Worker that
+`wrangler.jsonc` names as `main` (`wrangler pages functions build`). `run_worker_first` in
+`wrangler.jsonc` lists the paths that reach them; every other path is served straight from
+`dist/`, so a new route here needs a line there.
 
 ## `og/maker.js` + `maker/_middleware.js` — dynamic Kaomoji Maker OG card
 
@@ -12,7 +18,7 @@ the actual built kaomoji.
   addressed). Any failure → 302 to the static `/og/maker.png`, so a link always
   has an image. The WASM is a **static import** (`import … from '…/index_bg.wasm'`)
   so it's a `WebAssembly.Module`, avoiding the "Wasm code generation disallowed"
-  error on Pages.
+  error on Workers.
 - **`maker/_middleware.js`** rewrites the static `/maker/` page's OG/Twitter meta
   to point at `/og/maker?k=…` (and shows the face in the title) **only when** a
   `?k=` token is present; otherwise the page is served untouched with its build-
@@ -38,27 +44,28 @@ search) and records them in **Cloudflare Analytics Engine** for aggregate stats 
 no session/user id — the data can be tallied but never linked to a person. This
 matches the `/privacy` and `/about` copy.
 
-### Activation (one-time, owner)
-The function **no-ops (returns 204) until the `EVENTS` Analytics Engine binding
-is wired**, so it's safe to deploy as-is. Two facts learned the hard way (both
-verified):
+### Activation
+The `EVENTS` Analytics Engine binding is in `wrangler.jsonc`, so events are being
+recorded. Without the binding the function does nothing and returns 204. Two
+facts learned the hard way, for a fork or a new account:
 
-- **A dashboard-set binding does NOT reach the deployed Function.** CI deploys
-  via `wrangler pages deploy`, which takes bindings from `wrangler.toml`, not the
-  Pages project settings. So the binding must live in `wrangler.toml`.
-- **Analytics Engine must be enabled on the account first**, or `wrangler pages
+- **A dashboard-set binding does NOT reach the deployed Worker.** CI deploys
+  via `wrangler deploy`, which takes bindings from `wrangler.jsonc`. So the
+  binding must live in `wrangler.jsonc`.
+- **Analytics Engine must be enabled on the account first**, or `wrangler
   deploy` *fails* (`"You need to enable Analytics Engine"`) — which would break
   the production deploy. So enable AE before adding the binding.
 
-### Activation
+To set it up from nothing:
+
 1. **Enable Analytics Engine** (one-time, dashboard — no public API to do this):
    Cloudflare dashboard → Workers & Pages → **Analytics Engine** → enable. Direct
    link: `https://dash.cloudflare.com/<account-id>/workers/analytics-engine`.
-2. **Add the binding to `wrangler.toml`** (not the dashboard):
-   ```toml
-   [[analytics_engine_datasets]]
-   binding = "EVENTS"
-   dataset = "kaomoji_events"
+2. **Add the binding to `wrangler.jsonc`** (not the dashboard):
+   ```jsonc
+   "analytics_engine_datasets": [
+     { "binding": "EVENTS", "dataset": "kaomoji_events" },
+   ],
    ```
    (The dataset is created automatically on first write — no pre-provisioning.)
 3. Push to `master` → deploy.
