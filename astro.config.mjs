@@ -1,7 +1,7 @@
 import { defineConfig } from "astro/config";
 import solid from "@astrojs/solid-js";
 import sitemap from "@astrojs/sitemap";
-import AstroPWA from "@vite-pwa/astro";
+import { AstroPWAIntegration as AstroPWA } from "@vite-pwa/astro";
 import { SITE } from "./src/consts.js";
 
 // Single build timestamp so the sitemap carries a freshness signal per deploy.
@@ -60,7 +60,7 @@ export default defineConfig({
           { src: "/screenshots/desktop.png", sizes: "1280x800", type: "image/png", form_factor: "wide", label: "Kaomoji picker on desktop" },
         ],
       },
-      workbox: {
+      generateSW: {
         globPatterns: ["**/*.{html,js,css,svg,png,ico,webp,woff2,xml,txt}"],
         // Social cards are only fetched by crawlers — don't bloat the offline precache.
         globIgnores: ["**/og/**"],
