@@ -40,6 +40,17 @@ const { title, description, image, type, jsonld } = Astro.props;
         });
       })();
     </script>
+    <script>
+      // Offline use: the worker (/sw.js, written by the build) saves the whole site. A returning
+      // visitor gets the saved pages, so after a deploy the page is the old one until the new
+      // worker has taken over. Then load it again.
+      if (import.meta.env.PROD && "serviceWorker" in navigator) {
+        if (navigator.serviceWorker.controller) {
+          navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true });
+        }
+        addEventListener("load", () => navigator.serviceWorker.register("/sw.js"));
+      }
+    </script>
     <SEO title={title} description={description} image={image} type={type} jsonld={jsonld} />
     <ClientRouter />
   </head>

@@ -28,6 +28,7 @@ export default defineConfig({
     }),
     AstroPWA({
       registerType: "autoUpdate",
+      injectRegister: false, // src/layouts/Layout.astro registers the worker
       includeAssets: ["favicon.svg", "robots.txt"],
       manifest: {
         id: "/",
@@ -62,12 +63,18 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{html,js,css,svg,png,ico,webp,woff2,xml,txt}"],
-        // Social cards are only fetched by crawlers — don't bloat the offline precache.
-        globIgnores: ["**/og/**"],
-        navigateFallback: "/",
+        // Social cards are only fetched by crawlers, and the screenshots only by the install
+        // dialog — don't bloat the offline precache.
+        globIgnores: ["**/og/**", "screenshots/**"],
+        // What is not saved goes to the server: a new page, a 404, /og/maker.
+        navigateFallback: null,
+        // A new worker takes over at once, and Layout.astro then loads the page again.
+        skipWaiting: true,
+        clientsClaim: true,
         cleanupOutdatedCaches: true,
+        // Parameters are only read in the browser (/maker/?k=…), so a page is the same with them.
+        ignoreURLParametersMatching: [/./],
       },
-      experimental: { directoryAndTrailingSlashHandler: true },
     }),
   ],
 });
