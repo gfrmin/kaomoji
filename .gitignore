@@ -19,3 +19,10 @@ dist/
 
 # compiled functions/ bundle (wrangler pages functions build)
 .worker-build/
+
+# Android app (store-assets/twa/): never commit the signing key or build output
+*.keystore
+*.jks
+*.idsig
+*.apk
+*.aab

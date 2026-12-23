@@ -11,6 +11,7 @@ Assets and a checklist for submitting the PWA to Google Play as a **Trusted Web 
     --screenshot=store-assets/feature-graphic-1024x500.png \
     "file://$PWD/store-assets/feature-graphic.html"
   ```
+- **`twa/`** — the source of the Android app. See [Rebuild the Android app](#rebuild-the-android-app).
 
 ## Listing assets — status
 | Asset | Required | Status |
@@ -24,7 +25,9 @@ Assets and a checklist for submitting the PWA to Google Play as a **Trusted Web 
 | Privacy policy URL | yes | ✅ `https://kaomoji.fyi/privacy/` (live) |
 
 ## TWA build checklist (Bubblewrap)
-1. Install `@bubblewrap/cli` + JDK 17 + Android SDK (separate dir, e.g. `~/git/kaomoji-twa/`).
+Steps 1–4 are how the app was first made. To build it again, use [Rebuild the Android app](#rebuild-the-android-app); do not run `bubblewrap init` again.
+
+1. Install `@bubblewrap/cli` + JDK 17 + Android SDK (in a folder outside this repo).
 2. `bubblewrap init --manifest https://kaomoji.fyi/manifest.webmanifest`
    - **packageId: `in.gfrm.kaomoji`** (reverse-DNS of gfrm.in; immutable once published)
    - **targetSdkVersion: 35** (Play requirement since 2025-08-31)
@@ -37,6 +40,31 @@ Assets and a checklist for submitting the PWA to Google Play as a **Trusted Web 
 8. Verify the installed app opens **full-screen, no Chrome address bar** (`adb shell pm get-app-links in.gfrm.kaomoji` → `verified`).
 
 > The long pole is **step 5** (account + verification + closed test = 2–4 weeks). Start it first; everything else is quick once it clears.
+
+## Rebuild the Android app
+The files in `twa/`:
+- **`twa-manifest.json`** — the Bubblewrap settings (package id, colours, shortcuts, version). Bubblewrap makes the whole Android project from this one file, so the project itself is not in the repo.
+- **`store_icon.png`** — the 512×512 icon Bubblewrap makes from the site's icon. `bubblewrap update` writes it again. (The icon to upload to Play is `app-icon-512.png`.)
+- **`RELEASE_NOTES.md`** — the text of the [v1.0.0 GitHub release](https://github.com/gfrmin/kaomoji/releases/tag/v1.0.0). For a new version, change the file name and the SHA-256 in it.
+
+**The signing key is not in this repo.** It is in the owner's keyring, base64-encoded, as `KAOMOJI_TWA_KEYSTORE_B64`, and is written back to a file before a build. Its password is in the same keyring. An update must be signed with this same key, or phones that have the app will refuse it.
+
+`twa-manifest.json` expects the key at `./android.keystore` (`signingKey.path`), relative to the folder the build runs in. The file must be at that path, or pass `--signingKeyPath` to `bubblewrap build`. Do not commit an absolute path there.
+
+Build in a folder outside this repo, so the key and the build output cannot be committed. From the repo root:
+```bash
+build=$(mktemp -d)
+cp store-assets/twa/twa-manifest.json "$build/"
+cd "$build"
+(umask 077; secret-tool lookup service env key KAOMOJI_TWA_KEYSTORE_B64 | base64 -d > android.keystore)
+bubblewrap update   # makes the Android project; asks for the new version name and adds 1 to appVersionCode
+bubblewrap build    # asks for the key's password; writes app-release-signed.apk and app-release-bundle.aab
+```
+- To build the same version again, use `bubblewrap update --skipVersionUpgrade`.
+- To avoid the password prompt, set `BUBBLEWRAP_KEYSTORE_PASSWORD` and `BUBBLEWRAP_KEY_PASSWORD` (both the same password) from the keyring.
+- After a version change, copy `twa-manifest.json` back to `store-assets/twa/` and commit it. Then delete the build folder, because it holds the key.
+- If Bubblewrap cannot find the JDK or the Android SDK, set them with `bubblewrap updateConfig --jdkPath <path> --androidSdkPath <path>`.
+- `@bubblewrap/cli` and `@bubblewrap/core` 1.24.1 with JDK 17 give the same app as v1.0.0. Version 1.28.1 raises the oldest supported Android from 5.0 to 7.0 and the target SDK from 35 to 36.
 
 ## Signing key
 The upload keystore (alias `android`, PKCS12, RSA-2048, 25-yr validity) is held **privately by the maintainer** and backed up offsite — it is **not** in this repo, and its passwords are **not** in this repo. Never commit a keystore or its passwords to this public repository.
