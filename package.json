@@ -26,22 +26,26 @@
     "@astrojs/sitemap": "^3.7.4",
     "@astrojs/solid-js": "^7.1.1",
     "@resvg/resvg-wasm": "^2.6.2",
-    "astro": "^7.4.2",
+    "astro": "^7.4.14",
     "astro-og-canvas": "^0.13.2",
     "fuse.js": "^7.1.0",
     "sharp": "^0.35.5",
     "solid-js": "^1.9.17"
   },
   "devDependencies": {
-    "@vite-pwa/astro": "^1.0.0",
+    "@vite-pwa/astro": "^2.0.5",
     "wrangler": "^4.152.0"
   },
   "overrides": {
-    "@vite-pwa/astro": {
-      "astro": "$astro"
-    },
     "miniflare": {
       "undici": "^8.12.3"
+    },
+    "babel-plugin-jsx-dom-expressions": {
+      "parse5": "^8.1.1"
+    },
+    "svgo": {
+      "css-select": "^7.0.0",
+      "css-what": "^8.1.0"
     }
   }
 }
