@@ -13,7 +13,7 @@ Core Web Vitals and a real offline retention moat.
 [Astro](https://astro.build) (zero-JS content pages) + a [SolidJS](https://solidjs.com) picker
 island, [Fuse.js](https://fusejs.io) fuzzy search, `@vite-pwa/astro` (Workbox) for the installable
 offline service worker, and build-time per-page Open Graph cards via `astro-og-canvas`. Deployed
-to Cloudflare Pages. No CSS framework — global CSS with custom properties (a warm
+to Cloudflare Workers by a push to `master`. No CSS framework — global CSS with custom properties (a warm
 "paper sticker book" theme set in Fredoka + Nunito, with kaomoji glyphs in Noto Sans JP).
 
 ## Commands

@@ -22,8 +22,12 @@ npm run dev        # local dev server (http://localhost:4321)
 npm run build      # static build -> dist/  (also emits sitemap + service worker)
 npm run preview    # serve the production build locally
 node scripts/migrate.mjs   # regenerate src/data/{categories,raw}.js from the legacy source (also dedupes)
-npx wrangler pages deploy  # deploy dist/ to Cloudflare Pages (see wrangler.toml)
+npx wrangler deploy  # publish dist/ + the compiled functions as a Cloudflare Worker (see wrangler.jsonc)
 ```
+
+Deploying is normally a push to `master`: `.github/workflows/deploy.yml` calls the shared
+recipe in [gfrmin/site-kit](https://github.com/gfrmin/site-kit), which builds, checks the output
+and runs `wrangler deploy`. A pull request runs the same build and checks without the deploy.
 
 No test runner is wired up. For ad-hoc interaction testing, `playwright-core` against the
 system Chromium (`/usr/bin/chromium`) works against a running `npm run preview`.
@@ -115,7 +119,8 @@ classes (`.picker-*`), not inline styles.
 
 ## Deferred / roadmap (architected for, not yet built)
 
-Emoji skin-tone variants + a kaomoji builder, dynamic (per-request) OG images, and the big one:
-**real per-item tags** to massively expand the `/t/` page surface (currently limited to curated
-+ cross-category tags to avoid thin/duplicate pages). *(Shipped already: the warm theme,
-keyboard nav, per-page static OG cards, hand-authored category + tag copy.)*
+Emoji skin-tone variants, and the big one: **real per-item tags** to massively expand the `/t/`
+page surface (currently limited to curated + cross-category tags to avoid thin/duplicate pages).
+*(Shipped already: the warm theme, keyboard nav, per-page static OG cards, hand-authored
+category + tag copy, the Kaomoji Maker at `/maker/`, and a share image made on request for each
+Maker creation, `functions/og/maker.js`.)*
