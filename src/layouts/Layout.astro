@@ -40,6 +40,13 @@ const { title, description, image, type, jsonld } = Astro.props;
         });
       })();
     </script>
+    <script>
+      // Offline use: the worker (/sw.js, written by the build) saves the whole site, once the
+      // first page has loaded.
+      if (import.meta.env.PROD && "serviceWorker" in navigator) {
+        addEventListener("load", () => navigator.serviceWorker.register("/sw.js"));
+      }
+    </script>
     <SEO title={title} description={description} image={image} type={type} jsonld={jsonld} />
     <ClientRouter />
   </head>

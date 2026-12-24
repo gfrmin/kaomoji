@@ -28,6 +28,7 @@ export default defineConfig({
     }),
     AstroPWA({
       registerType: "autoUpdate",
+      injectRegister: false, // src/layouts/Layout.astro registers the worker
       includeAssets: ["favicon.svg", "robots.txt"],
       manifest: {
         id: "/",
@@ -62,12 +63,33 @@ export default defineConfig({
       },
       generateSW: {
         globPatterns: ["**/*.{html,js,css,svg,png,ico,webp,woff2,xml,txt}"],
-        // Social cards are only fetched by crawlers — don't bloat the offline precache.
-        globIgnores: ["**/og/**"],
-        navigateFallback: "/",
+        // Social cards are only fetched by crawlers, and the screenshots only by the install
+        // dialog — don't bloat the offline precache.
+        globIgnores: ["**/og/**", "screenshots/**", "404.html"],
+        // A page comes from the server while there is one, and is the saved page otherwise. So
+        // nobody gets an old page, and the script that the host adds to each page to count its
+        // views is there. Pages are saved under an address nobody asks for (/maker/?saved),
+        // because Workbox answers with a saved address before it looks at runtimeCaching.
+        manifestTransforms: [(files) => ({
+          manifest: files.map((f) => ({ ...f, url: f.url.replace(/^(.*)index\.html$/, "/$1?saved") })),
+        })],
+        runtimeCaching: [{
+          urlPattern: ({ request }) => request.mode === "navigate",
+          // Parameters are only read in the browser (/maker/?k=…), so the saved page fits them all.
+          handler: async ({ request }) => {
+            try {
+              return await fetch(request);
+            } catch {
+              return (await caches.match(request, { ignoreSearch: true })) ?? Response.error();
+            }
+          },
+        }],
+        navigateFallback: null,
+        // A new worker takes over at once, with the new version's files.
+        skipWaiting: true,
+        clientsClaim: true,
         cleanupOutdatedCaches: true,
       },
-      experimental: { directoryAndTrailingSlashHandler: true },
     }),
   ],
 });

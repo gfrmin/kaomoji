@@ -110,8 +110,11 @@ classes (`.picker-*`), not inline styles.
 ### PWA + config
 
 - `@vite-pwa/astro` (Workbox) generates the manifest + precaching service worker → installable +
-  full offline browsing. Icons in `public/icons/` are rasterized from `public/favicon.svg` via
-  `rsvg-convert` (see the commands used in git history if regenerating).
+  full offline browsing. `Layout.astro` registers it; it asks the server for a page first and uses the
+  saved one offline. After a build,
+  `npm install --no-save playwright-core && node scripts/test-offline.mjs` checks it. Icons in
+  `public/icons/` are rasterized from `public/favicon.svg` via `rsvg-convert` (see the commands used
+  in git history if regenerating).
 - **`src/consts.js` exports `SITE`** — the production origin. Change it before deploy; it drives
   canonical URLs, sitemap, OG absolute URLs, and manifest scope. Imported by both
   `astro.config.mjs` and the pages (kept separate from the config so node-only integration deps
